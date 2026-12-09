@@ -109,6 +109,29 @@ end $$;
 
 grant execute on function public.create_organization(text), public.join_organization(text) to authenticated;
 
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  display_name text,
+  email text,
+  avatar_url text,
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+revoke all on public.profiles from public, anon, authenticated;
+grant select, insert, update on public.profiles to authenticated;
+drop policy if exists "Read organization profiles" on public.profiles;
+create policy "Read organization profiles" on public.profiles for select to authenticated using (
+  user_id = auth.uid() or exists (
+    select 1 from public.organization_members mine
+    join public.organization_members theirs on theirs.organization_id = mine.organization_id
+    where mine.user_id = auth.uid() and theirs.user_id = profiles.user_id
+  )
+);
+drop policy if exists "Manage own profile" on public.profiles;
+create policy "Manage own profile" on public.profiles for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "Update own profile" on public.profiles;
+create policy "Update own profile" on public.profiles for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
 drop policy if exists "Read organization wheels" on public.habit_months;
 create policy "Read organization wheels" on public.habit_months for select to authenticated using (
   user_id=auth.uid() or exists (
