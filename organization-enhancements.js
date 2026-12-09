@@ -1,5 +1,11 @@
 function inviteUrl(token) { return `${location.origin}/organization?invite=${encodeURIComponent(token)}`; }
 
+export function showInviteDialog(token) {
+  const url = inviteUrl(token); document.querySelector('.org-invite-dialog')?.remove();
+  const dialog = document.createElement('div'); dialog.className = 'org-invite-dialog'; dialog.innerHTML = `<div class="org-invite-card"><button type="button" class="org-invite-close" aria-label="Close">×</button><span class="org-eyebrow">INVITE MEMBERS</span><h2>Share this organization</h2><p class="org-muted">Send this invite link to your friends. They will join after signing in.</p><div class="org-link-box"><input readonly value="${url}"><button type="button" class="org-copy-dialog">Copy</button></div><p class="org-copy-status"></p></div>`; document.body.append(dialog);
+  dialog.querySelector('.org-invite-close').onclick = () => dialog.remove(); dialog.addEventListener('click', event => { if (event.target === dialog) dialog.remove(); }); dialog.querySelector('.org-copy-dialog').onclick = async () => { await navigator.clipboard.writeText(url); dialog.querySelector('.org-copy-status').textContent = 'Invite link copied'; };
+}
+
 export function enhanceOrganizationShell(shell) {
   const select = shell.querySelector('.org-select');
   if (!select || shell.querySelector('.org-picker')) return;
