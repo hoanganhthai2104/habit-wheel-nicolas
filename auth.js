@@ -1,0 +1,10 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase = createClient('https://nktytwagdsasbnwstbye.supabase.co','sb_publishable_Xfv58PZAsFfdcQDP4QjNcg_5TjC9_8a');
+const localKey='ht-prefs';
+const button=document.createElement('button'); button.textContent='Sign in with Google'; button.className='auth-button'; button.type='button'; document.body.append(button);
+function monthStart(key){const compact=/^([0-9]{4})([0-9]{2})$/.exec(key);if(compact)return `${compact[1]}-${compact[2]}-01`;const m=/^([0-9]{4})-([0-9]{1,2})$/.exec(key);return m?`${m[1]}-${String(Number(m[2])).padStart(2,'0')}-01`:null}
+function localMonths(){try{return JSON.parse(localStorage.getItem(localKey)||'{}').months||{}}catch{return {}}}
+async function upload(userId){for(const [key,wheel] of Object.entries(localMonths())){const month=monthStart(key);if(month&&wheel&&typeof wheel==='object'){const {error}=await supabase.from('habit_months').upsert({user_id:userId,month_start:month,wheel});if(error)console.error('Supabase sync failed',error)}}}
+async function load(userId){const d=new Date(),month=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;const {data,error}=await supabase.from('habit_months').select('wheel').eq('user_id',userId).eq('month_start',month).maybeSingle();if(error){console.error('Supabase load failed',error);return}if(!data?.wheel)return;const prefs=JSON.parse(localStorage.getItem(localKey)||'{}');prefs.months||={};prefs.months[month.slice(0,7)]=data.wheel;localStorage.setItem(localKey,JSON.stringify(prefs));location.reload()}
+async function render(session){if(!session){button.textContent='Sign in with Google';button.onclick=()=>supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href}});return}button.textContent=`Signed in · ${session.user.email||'Google account'}`;button.onclick=()=>supabase.auth.signOut();await upload(session.user.id);await load(session.user.id)}
+const {data:{session}}=await supabase.auth.getSession();await render(session);supabase.auth.onAuthStateChange((_event,next)=>render(next));
