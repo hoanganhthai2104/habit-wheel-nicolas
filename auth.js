@@ -1,7 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase = createClient('https://nktytwagdsasbnwstbye.supabase.co','sb_publishable_Xfv58PZAsFfdcQDP4QjNcg_5TjC9_8a');
 const localKey='ht-prefs';
-const button=document.createElement('button'); button.textContent='Sign in with Google'; button.className='auth-button'; button.type='button'; document.body.append(button);
+const isTracker=location.pathname==='/app'||location.pathname==='/app/'||(typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches);
+const button=document.createElement('button'); button.textContent='Sign in with Google'; button.className='auth-button'; button.type='button'; if(isTracker)document.body.append(button);
 function monthStart(key){const compact=/^([0-9]{4})([0-9]{2})$/.exec(key);if(compact)return `${compact[1]}-${compact[2]}-01`;const m=/^([0-9]{4})-([0-9]{1,2})$/.exec(key);return m?`${m[1]}-${String(Number(m[2])).padStart(2,'0')}-01`:null}
 function localMonths(){try{return JSON.parse(localStorage.getItem(localKey)||'{}').months||{}}catch{return {}}}
 async function upload(userId){for(const [key,wheel] of Object.entries(localMonths())){const month=monthStart(key);if(month&&wheel&&typeof wheel==='object'){const {error}=await supabase.from('habit_months').upsert({user_id:userId,month_start:month,wheel});if(error)console.error('Supabase sync failed',error)}}}
