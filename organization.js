@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { createInviteToken, monthKey, summarizeMembers } from './organization-utils.js';
+import { attachDashboardCharts } from './organization-charts.js';
 
 const supabase = createClient('https://nktytwagdsasbnwstbye.supabase.co', 'sb_publishable_Xfv58PZAsFfdcQDP4QjNcg_5TjC9_8a');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -18,6 +19,16 @@ function renderReadOnlyWheel(wheel = {}, date) {
   const days = daysInMonth(date);
   if (!names.length) return '<div class="org-empty">No wheel saved for this month.</div>';
   return `<div class="org-wheel-grid"><div class="org-wheel-head"><span>Habit</span>${Array.from({length: days}, (_, i) => `<span>${i + 1}</span>`).join('')}</div>${names.map((name, index) => `<div class="org-wheel-row"><strong>${esc(name || `Habit ${index + 1}`)}</strong>${Array.from({length: days}, (_, i) => `<span class="${marks[`${index}-${i + 1}`] ? 'done' : ''}">${marks[`${index}-${i + 1}`] ? '✓' : ''}</span>`).join('')}</div>`).join('')}</div>`;
+}
+
+function renderBarChart(rows) {
+  const max = Math.max(1, ...rows.map(row => row.tasks));
+  return `<div class="org-chart"><div class="org-chart-axis"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0</span></div><div class="org-chart-bars">${rows.map(row => `<div class="org-chart-item"><div class="org-bar-track"><i style="height:${Math.max(4, row.tasks / max * 100)}%"></i></div><strong>${row.tasks}</strong><span title="${esc(row.label)}">${esc(row.label.slice(0, 10))}</span></div>`).join('') || '<p class="org-muted">No task data yet.</p>'}</div></div>`;
+}
+
+function renderHabitChart(rows) {
+  const habits = rows.flatMap(row => row.habits.map(habit => ({ ...habit, label: row.label }))).sort((a, b) => b.completed - a.completed).slice(0, 8);
+  return habits.map(habit => `<div class="org-habit-chart-row"><span>${esc(habit.name)}</span><div><i style="width:${habit.percentage}%"></i></div><strong>${habit.completed}</strong></div>`).join('') || '<p class="org-muted">No habit data for this month.</p>';
 }
 
 export function mountOrganizationUI(session) {
@@ -41,5 +52,6 @@ export function mountOrganizationUI(session) {
   const openMember = (userId, rows, wheels, profiles) => { const row = rows.find(item => item.user_id === userId); const detail = view.querySelector('.org-detail'); detail.hidden = false; detail.innerHTML = `<div class="org-panel-title"><div><span class="org-eyebrow">MEMBER DETAIL</span><h2>${esc(row?.label || 'Member')}</h2></div><button class="org-detail-close" type="button">Close</button></div><p class="org-muted">Read-only wheel · ${monthName(currentMonth)} · ${row?.tasks || 0} completed tasks</p>${renderReadOnlyWheel(wheels[userId], currentMonth)}`; detail.querySelector('.org-detail-close').onclick = () => { detail.hidden = true; }; detail.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const emptyState = () => { label.textContent = monthName(currentMonth); view.innerHTML = '<div class="org-empty-state"><h2>Create or join an organization</h2><p>Your team dashboard, leaderboard and monthly wheel details will appear here.</p></div>'; };
   select.onchange = () => { currentOrg = select.value; renderDashboard(); }; shell.querySelector('.org-month-prev').onclick = () => { currentMonth = monthDate(currentMonth, -1); renderDashboard(); }; shell.querySelector('.org-month-next').onclick = () => { currentMonth = monthDate(currentMonth, 1); renderDashboard(); }; shell.querySelector('.org-create-btn').onclick = async () => { const name = shell.querySelector('.org-name').value.trim(); if (!name) return; const { data, error } = await supabase.rpc('create_organization', { org_name: name }); if (error) alert(error.message); else { currentOrg = data?.id || data?.[0]?.id; shell.querySelector('.org-name').value = ''; await loadOrganizations(); } }; shell.querySelector('.org-join-btn').onclick = async () => { const token = shell.querySelector('.org-token').value.trim(); if (!token) return; const { data, error } = await supabase.rpc('join_organization', { invite_token: token }); if (error) alert(error.message); else { currentOrg = data?.id || data?.[0]?.id; shell.querySelector('.org-token').value = ''; await loadOrganizations(); } };
+  attachDashboardCharts(view);
   loadOrganizations();
 }
