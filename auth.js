@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase = createClient('https://nktytwagdsasbnwstbye.supabase.co','sb_publishable_Xfv58PZAsFfdcQDP4QjNcg_5TjC9_8a');
 const localKey='ht-prefs';
-const redirectUrl=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?location.href:'https://habit-wheel-nicolas-hoangs-projects-c7c8f0ae.vercel.app/app';
+const redirectUrl=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?location.href:'https://habit-wheel-nicolas.vercel.app/app';
 const isTracker=location.pathname==='/app'||location.pathname==='/app/'||(typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches);
 const button=document.createElement('button'); button.textContent='Sign in with Google'; button.className='auth-button'; button.type='button'; if(isTracker)document.body.append(button);
 const modal=document.createElement('div'); modal.className='auth-modal'; modal.innerHTML='<div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title"><div class="auth-mark">◉</div><h2 id="auth-title">Sign in to Habit Wheel</h2><p>Your habits will be saved securely to your account and available on any device.</p><button type="button" class="auth-google">Continue with Google</button></div>'; if(isTracker)document.body.append(modal);
